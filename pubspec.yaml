@@ -1,5 +1,5 @@
 name: lumide_dartnative
-description: "DartNative extension for Lumide"
+description: "DartNative for Lumide: run, debug, hot reload and test native iOS and Android apps written in Dart."
 version: 1.0.0
 homepage: https://lumide.dev
 repository: https://github.com/SoFluffyOS/lumide_dartnative
@@ -12,7 +12,7 @@ executables:
   lumide_dartnative: main
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: '>=3.5.0 <4.0.0'
 
 dependencies:
   lumide_api: 1.15.0
