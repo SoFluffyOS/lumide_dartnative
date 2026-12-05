@@ -46,6 +46,5 @@ Checked on 2026-12-05 against DartNative 1.10.1 (`dn` installed with the officia
 ## Open questions
 
 - **License key on the command line.** `dn config --license-key` is the only way dn takes the key, so it shows briefly in the process list while it is stored. Could dn read it from stdin or an environment variable instead?
-- **Windows** is untested: `dn.bat` is found in `%USERPROFILE%\zero\bin` (or `C:\zero\bin` for user names with spaces).
 - **Start paused.** iOS devices report `startPaused: false`, so debug runs start running and breakpoints apply once the debugger attaches. Breakpoints in code that runs at launch can be missed.
 - **Main isolate name.** The debugger picks the isolate named `main`, else the first one; not checked on a device.
