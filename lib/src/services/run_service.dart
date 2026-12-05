@@ -688,7 +688,9 @@ class RunService {
     if (options.deviceId case final id?) {
       return deviceService.byId(id) ?? DnDevice(id: id, name: id);
     }
-    if (!deviceService.hasScanned) {
+    // Looks again when nothing is picked, as after a scan that found
+    // nothing or failed.
+    if (deviceService.selected == null) {
       await deviceService.refresh();
     }
 

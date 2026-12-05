@@ -27,6 +27,7 @@ class DartNativePlugin extends LumidePlugin {
   Future<void>? _refreshing;
   bool _refreshAgain = false;
   String? _sdkPathSetting;
+  bool _sdkMissing = false;
 
   @override
   Future<void> onActivate(LumideContext context) async {
@@ -80,7 +81,7 @@ class DartNativePlugin extends LumidePlugin {
     await _registerCommands(context);
     context.toolbar.onTap(_onToolbarTap);
 
-    sdkService.onDidChangeVersion = (_) => unawaited(_updateStatusBar());
+    sdkService.onDidChangeVersion = _handleVersionChange;
     deviceService.onDidChange = () => unawaited(_refreshConfigurations());
     runService.onDidChange = () => unawaited(_refreshConfigurations());
 
@@ -207,6 +208,17 @@ class DartNativePlugin extends LumidePlugin {
 
     _sdkPathSetting = value;
     unawaited(sdkService.version(refresh: true));
+  }
+
+  /// Updates the status bar, and lists the devices again once a missing SDK
+  /// is found, since the scan without it found none.
+  void _handleVersionChange(DnVersion? version) {
+    final sdkFound = _sdkMissing && version != null;
+    _sdkMissing = version == null;
+    unawaited(_updateStatusBar());
+    if (sdkFound && deviceService.hasScanned) {
+      unawaited(deviceService.refresh());
+    }
   }
 
   Future<void> _updateStatusBar() async {

@@ -131,6 +131,20 @@ void main() {
     expect(host.launch.ended.single.message, startsWith('No device'));
   });
 
+  test('scans again when the last scan found no device', () async {
+    host.shell.answers.remove('devices --machine');
+    await deviceService.refresh();
+    host.shell.answers['devices --machine'] = const ProcessResult(
+      exitCode: 0,
+      stdout: devicesJson,
+      stderr: '',
+    );
+
+    await runService.run();
+
+    expect(host.shell.spawned.single, containsAllInOrder(['-d', 'PHONE-1']));
+  });
+
   test('a configured device id wins over the selected one', () async {
     await runService.init();
 

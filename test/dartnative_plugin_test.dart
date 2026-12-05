@@ -16,4 +16,23 @@ void main() {
         host.shell.ran.map((command) => command.last), contains('--version'));
     await plugin.onDeactivate();
   });
+
+  test('lists the devices again once the SDK is found', () async {
+    final host = FakeHost();
+    final answers = Map.of(host.shell.answers);
+    host.shell.answers.clear();
+    final plugin = DartNativePlugin();
+    await plugin.onActivate(host);
+    await settle();
+    expect(plugin.deviceService.devices, isEmpty);
+
+    host.shell.answers.addAll(answers);
+    await plugin.sdkService.version(refresh: true);
+    await settle();
+
+    expect(plugin.deviceService.selected?.id, 'PHONE-1');
+    await plugin.onDeactivate();
+  });
 }
+
+Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
