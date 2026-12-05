@@ -1,3 +1,4 @@
+import 'package:lumide_api/lumide_api.dart';
 import 'package:lumide_dartnative/lumide_dartnative.dart';
 import 'package:test/test.dart';
 
@@ -114,6 +115,16 @@ void main() {
     ];
     expect(lines, [for (var line = 1; line <= 20; line++) 'line $line']);
     expect(output.mostWritingAtOnce, 1);
+  });
+
+  test('shutting down ends a run that ignores signals in time', () async {
+    await tests.runAll();
+    final stopwatch = Stopwatch()..start();
+
+    await tests.dispose();
+
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 3)));
+    expect(host.shell.signals.last, (100, LumideProcessSignal.kill));
   });
 
   test('needs the SDK', () async {

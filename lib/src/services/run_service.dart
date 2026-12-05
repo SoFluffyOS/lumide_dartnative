@@ -35,6 +35,11 @@ class RunService {
   final ProcessHub processHub;
   final LogService logService;
 
+  /// How long a running app has to stop on shutdown before its child
+  /// processes are interrupted, and before everything is killed.
+  static const shutdownEscalateAfter = Duration(milliseconds: 500);
+  static const shutdownTimeout = Duration(milliseconds: 1500);
+
   /// Called when an app starts or stops.
   void Function()? onDidChange;
 
@@ -185,10 +190,14 @@ class RunService {
     }
   }
 
+  /// Ends the running apps quickly, since Lumide gives a plugin only a few
+  /// seconds to shut down.
   Future<void> dispose() async {
     _disposed = true;
     _stopRequested.addAll(_launching.keys);
-    await Future.wait([for (final run in _runs.values.toList()) _stop(run)]);
+    await Future.wait([
+      for (final run in _runs.values.toList()) _shutDown(run),
+    ]);
     await _syncReloadControls();
     try {
       await context.launch.unregisterProvider(launchProviderDartNative);
@@ -517,6 +526,16 @@ class RunService {
     run.reloads.cancelScheduled();
     await run.debugger?.release();
     await run.app.stop();
+  }
+
+  /// Ends the `dn run` process of [run] without asking the app first: the
+  /// process ending stops the app too.
+  Future<void> _shutDown(_Run run) async {
+    run.reloads.cancelScheduled();
+    await run.app.process.stop(
+      escalateAfter: shutdownEscalateAfter,
+      timeout: shutdownTimeout,
+    );
   }
 
   Future<LumideLaunchReloadResult> _reload(

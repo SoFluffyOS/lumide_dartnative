@@ -361,6 +361,21 @@ void main() {
     expect(host.launch.ended.single.configurationId, 'DartNative App');
   });
 
+  test('shutting down ends an app that ignores signals in time', () async {
+    await startTwoApps();
+    final stopwatch = Stopwatch()..start();
+
+    await runService.dispose();
+
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 3)));
+    expect(host.shell.written, isEmpty);
+    expect(
+      host.shell.signals,
+      containsAll(
+          [(100, LumideProcessSignal.kill), (101, LumideProcessSignal.kill)]),
+    );
+  });
+
   test('tells Lumide where the VM service is', () async {
     await runService.run();
     emit(100, 'app.debugPort', {

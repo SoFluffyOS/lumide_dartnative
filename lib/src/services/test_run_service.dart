@@ -156,7 +156,19 @@ class TestRunService {
     await Future.wait(runs.map(_stopRun));
   }
 
-  Future<void> dispose() => stop();
+  /// Ends the test runs quickly, since Lumide gives a plugin only a few
+  /// seconds to shut down.
+  Future<void> dispose() async {
+    await Future.wait([
+      for (final active in _active.values.toList())
+        _stopRun(
+          active,
+          escalateAfter: const Duration(milliseconds: 500),
+          timeout: const Duration(milliseconds: 1500),
+          finishTimeout: const Duration(milliseconds: 500),
+        ),
+    ]);
+  }
 
   Future<void> _start(
     String root,
@@ -286,13 +298,15 @@ class TestRunService {
     }).whenComplete(() => active.resultsInFlight = null);
   }
 
-  Future<void> _stopRun(_ActiveRun active) async {
+  Future<void> _stopRun(
+    _ActiveRun active, {
+    Duration escalateAfter = const Duration(seconds: 3),
+    Duration timeout = const Duration(seconds: 5),
+    Duration finishTimeout = const Duration(seconds: 5),
+  }) async {
     active.cancelled = true;
-    await active.process.stop(timeout: const Duration(seconds: 5));
-    await active.done.future.timeout(
-      const Duration(seconds: 5),
-      onTimeout: () {},
-    );
+    await active.process.stop(escalateAfter: escalateAfter, timeout: timeout);
+    await active.done.future.timeout(finishTimeout, onTimeout: () {});
   }
 
   Future<LumideOutputChannel> _channel() =>

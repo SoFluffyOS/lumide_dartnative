@@ -331,9 +331,11 @@ class DartNativePlugin extends LumidePlugin {
     _listeners.clear();
     pubGetOnSave.dispose();
     await _refreshing;
-    await _disposeSafely('run service', runService.dispose);
-    await _disposeSafely('test runs', testRunService.dispose);
-    await _disposeSafely('status bar', statusBarService.dispose);
+    await Future.wait([
+      _disposeSafely('run service', runService.dispose),
+      _disposeSafely('test runs', testRunService.dispose),
+      _disposeSafely('status bar', statusBarService.dispose),
+    ]);
     deviceService.dispose();
     processHub.dispose();
   }
