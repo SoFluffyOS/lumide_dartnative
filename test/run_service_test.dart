@@ -74,6 +74,24 @@ void main() {
     await settle();
   }
 
+  Future<void> startTwoApps() async {
+    host.files
+      ..clear()
+      ..['/work/a/pubspec.yaml'] = appPubspec
+      ..['/work/b/pubspec.yaml'] = appPubspec;
+    await runService.projectService.refresh();
+    for (final (index, folder) in ['a', 'b'].indexed) {
+      await runService.run({
+        'context': {
+          'selectedPaths': ['/work/$folder/lib/main.dart'],
+        },
+      });
+      emit(100 + index, 'app.start', {'appId': folder, 'deviceId': 'PHONE-1'});
+      emit(100 + index, 'app.started', {'appId': folder});
+    }
+    await settle();
+  }
+
   test('runs the app on the selected device with dn run --machine', () async {
     await runService.run();
 
@@ -239,21 +257,7 @@ void main() {
   });
 
   test('the running-app picker opens at the given position', () async {
-    host.files
-      ..clear()
-      ..['/work/a/pubspec.yaml'] = appPubspec
-      ..['/work/b/pubspec.yaml'] = appPubspec;
-    await runService.projectService.refresh();
-    for (final (index, folder) in ['a', 'b'].indexed) {
-      await runService.run({
-        'context': {
-          'selectedPaths': ['/work/$folder/lib/main.dart'],
-        },
-      });
-      emit(100 + index, 'app.start', {'appId': folder, 'deviceId': 'PHONE-1'});
-      emit(100 + index, 'app.started', {'appId': folder});
-    }
-    await settle();
+    await startTwoApps();
 
     unawaited(runService.stop({
       'position': {'x': 3, 'y': 4},
@@ -261,6 +265,36 @@ void main() {
     await settle();
 
     expect(host.window.pickedAt.last, {'x': 3, 'y': 4});
+  });
+
+  test('a toolbar tap opens the running-app picker where it was', () async {
+    await startTwoApps();
+
+    for (final id in [cmdHotReload, cmdHotRestart]) {
+      unawaited(runService.handleToolbarTap(id, {'x': 30, 'y': 8}));
+      await settle();
+
+      expect(host.window.pickedAt.last, {'x': 30, 'y': 8});
+    }
+    expect(host.window.pickedAt, hasLength(2));
+  });
+
+  test('a toolbar tap without a position opens the picker centered', () async {
+    await startTwoApps();
+
+    unawaited(runService.handleToolbarTap(cmdHotReload, {}));
+    await settle();
+
+    expect(host.window.pickedAt.single, isNull);
+  });
+
+  test('a tap on another toolbar item does nothing', () async {
+    await startTwoApps();
+
+    await runService.handleToolbarTap('other.item', {'x': 30, 'y': 8});
+
+    expect(host.window.pickedAt, isEmpty);
+    expect(host.shell.written, isEmpty);
   });
 
   test('stops with app.stop and reports the end', () async {

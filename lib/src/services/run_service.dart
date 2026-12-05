@@ -134,6 +134,17 @@ class RunService {
   Future<void> hotRestart([Map<String, dynamic>? args]) =>
       _restartPicked(fullRestart: true, position: positionOf(args));
 
+  /// Runs the toolbar item [id] tapped at [position], so a picker it needs
+  /// opens there. Items this service did not register are ignored.
+  Future<void> handleToolbarTap(String id, Map<String, int>? position) {
+    final args = {'position': position};
+    return switch (id) {
+      cmdHotReload => hotReload(args),
+      cmdHotRestart => hotRestart(args),
+      _ => Future<void>.value(),
+    };
+  }
+
   /// Opens DevTools in the browser, on a running app.
   Future<void> openDevTools([Map<String, dynamic>? args]) async {
     final run = await _pickRun(

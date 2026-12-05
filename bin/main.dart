@@ -157,16 +157,7 @@ class DartNativePlugin extends LumidePlugin {
   }
 
   void _onToolbarTap(String id, Map<String, int>? position) {
-    final action = switch (id) {
-      cmdHotReload => runService.hotReload,
-      cmdHotRestart => runService.hotRestart,
-      _ => null,
-    };
-    if (action == null) {
-      return;
-    }
-
-    unawaited(_guard(id, action));
+    unawaited(_guard(id, () => runService.handleToolbarTap(id, position)));
   }
 
   void _handleSave(String uri) {
