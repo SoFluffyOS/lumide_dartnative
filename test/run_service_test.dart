@@ -238,6 +238,31 @@ void main() {
     expect(host.shell.written, isEmpty);
   });
 
+  test('the running-app picker opens at the given position', () async {
+    host.files
+      ..clear()
+      ..['/work/a/pubspec.yaml'] = appPubspec
+      ..['/work/b/pubspec.yaml'] = appPubspec;
+    await runService.projectService.refresh();
+    for (final (index, folder) in ['a', 'b'].indexed) {
+      await runService.run({
+        'context': {
+          'selectedPaths': ['/work/$folder/lib/main.dart'],
+        },
+      });
+      emit(100 + index, 'app.start', {'appId': folder, 'deviceId': 'PHONE-1'});
+      emit(100 + index, 'app.started', {'appId': folder});
+    }
+    await settle();
+
+    unawaited(runService.stop({
+      'position': {'x': 3, 'y': 4},
+    }));
+    await settle();
+
+    expect(host.window.pickedAt.last, {'x': 3, 'y': 4});
+  });
+
   test('stops with app.stop and reports the end', () async {
     await startApp();
 

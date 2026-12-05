@@ -115,6 +115,7 @@ class ProjectService {
           ),
       ],
       placeholder: placeholder,
+      position: positionOf(args),
     );
     final root = selected?.payload;
     if (root is! String) {

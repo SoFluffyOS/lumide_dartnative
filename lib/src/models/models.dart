@@ -5,6 +5,7 @@ export 'dn_version.dart';
 export 'line_buffer.dart';
 export 'machine_message.dart';
 export 'machine_result.dart';
+export 'menu_position.dart';
 export 'project_template.dart';
 export 'run_options.dart';
 export 'test_machine_reporter.dart';

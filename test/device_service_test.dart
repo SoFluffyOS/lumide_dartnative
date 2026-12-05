@@ -46,6 +46,18 @@ void main() {
     expect(devices.selected?.id, 'SIM-1');
   });
 
+  test('opens the picker at the given position', () async {
+    await devices.refresh();
+
+    await devices.pick(position: {'x': 10, 'y': 20});
+    await devices.pick();
+
+    expect(host.window.pickedAt, [
+      {'x': 10, 'y': 20},
+      null,
+    ]);
+  });
+
   test('says when there are no devices', () async {
     host.shell.answers.remove('devices --machine');
 

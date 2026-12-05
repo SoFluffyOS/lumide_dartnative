@@ -1,6 +1,7 @@
 import 'package:lumide_api/lumide_api.dart';
 import 'package:lumide_dartnative/src/commands.dart';
 import 'package:lumide_dartnative/src/constants.dart';
+import 'package:lumide_dartnative/src/models/models.dart';
 
 /// The DartNative tools as one quick pick, opened from the status bar.
 class ToolsMenu {
@@ -21,20 +22,24 @@ class ToolsMenu {
   static const _divider = QuickPickItem(label: '', isSeparator: true);
 
   Future<void> show([Map<String, dynamic>? args]) async {
+    final position = positionOf(args);
     final selected = await context.window.showQuickPick(
       _items(),
       placeholder: pluginName,
-      position: switch (args?['position']) {
-        final Map position => position.cast<String, int>(),
-        _ => null,
-      },
+      position: position,
     );
     final command = selected?.payload;
     if (command is! String) {
       return;
     }
 
-    await context.commands.executeCommand(command);
+    await context.commands.executeCommand(
+      command,
+      switch (position) {
+        final position? => {'position': position},
+        null => null,
+      },
+    );
   }
 
   List<QuickPickItem> _items() {

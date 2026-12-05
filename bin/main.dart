@@ -126,7 +126,7 @@ class DartNativePlugin extends LumidePlugin {
       cmdStop: runService.stop,
       cmdHotReload: runService.hotReload,
       cmdHotRestart: runService.hotRestart,
-      cmdSelectDevice: (_) => deviceService.pick(),
+      cmdSelectDevice: (args) => deviceService.pick(position: positionOf(args)),
       cmdOpenDevTools: runService.openDevTools,
       cmdTest: testRunService.runAll,
       cmdTestFile: testRunService.runFile,

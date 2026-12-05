@@ -174,6 +174,7 @@ class FakeWindow implements LumideWindow {
   /// Picks the item with this payload in the next quick picks.
   Object? pick;
   final pickedFrom = <List<QuickPickItem>>[];
+  final pickedAt = <Map<String, int>?>[];
 
   @override
   Future<bool> showConfirmDialog(String message, {String? title}) async {
@@ -233,6 +234,7 @@ class FakeWindow implements LumideWindow {
     Map<String, int>? position,
   }) async {
     pickedFrom.add(items);
+    pickedAt.add(position);
     return items.where((item) => item.payload == pick).firstOrNull;
   }
 
@@ -394,10 +396,12 @@ class FakeEditor implements LumideEditor {
 
 class FakeCommands implements LumideCommands {
   final executed = <String>[];
+  final executedArgs = <Map<String, dynamic>?>[];
 
   @override
   Future<bool> executeCommand(String id, [Map<String, dynamic>? args]) async {
     executed.add(id);
+    executedArgs.add(args);
     return true;
   }
 

@@ -98,6 +98,7 @@ class SdkCommands {
             ),
       ],
       placeholder: 'Switch to a DartNative release',
+      position: positionOf(args),
     );
     final release = releases
         .where((release) => release.version == selected?.payload)

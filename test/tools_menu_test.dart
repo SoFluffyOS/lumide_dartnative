@@ -102,6 +102,28 @@ void main() {
     expect(itemFor(items, cmdSwitchRelease).detail, isNull);
   });
 
+  test('forwards the click position to the picked command', () async {
+    host.window.pick = cmdSwitchRelease;
+
+    await ToolsMenu(host, isRunning: () => false).show({
+      'position': {'x': 40, 'y': 700.5},
+    });
+
+    expect(host.window.pickedAt.single, {'x': 40, 'y': 700});
+    expect(host.commands.executedArgs.single, {
+      'position': {'x': 40, 'y': 700},
+    });
+  });
+
+  test('passes no arguments without a position', () async {
+    host.window.pick = cmdPubOutdated;
+
+    await open();
+
+    expect(host.window.pickedAt.single, isNull);
+    expect(host.commands.executedArgs.single, isNull);
+  });
+
   test('runs the picked command', () async {
     host.window.pick = cmdPubOutdated;
 

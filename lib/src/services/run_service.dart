@@ -122,20 +122,24 @@ class RunService {
       return;
     }
 
-    if (await _pickRun('Stop which app?') case final run?) {
+    if (await _pickRun('Stop which app?', position: positionOf(args))
+        case final run?) {
       await _stop(run);
     }
   }
 
   Future<void> hotReload([Map<String, dynamic>? args]) =>
-      _restartPicked(fullRestart: false);
+      _restartPicked(fullRestart: false, position: positionOf(args));
 
   Future<void> hotRestart([Map<String, dynamic>? args]) =>
-      _restartPicked(fullRestart: true);
+      _restartPicked(fullRestart: true, position: positionOf(args));
 
   /// Opens DevTools in the browser, on a running app.
   Future<void> openDevTools([Map<String, dynamic>? args]) async {
-    final run = await _pickRun('Open DevTools on which app?');
+    final run = await _pickRun(
+      'Open DevTools on which app?',
+      position: positionOf(args),
+    );
     if (run == null) {
       await _sayIfNothingRuns();
       return;
@@ -521,7 +525,10 @@ class RunService {
     );
   }
 
-  Future<void> _restartPicked({required bool fullRestart}) async {
+  Future<void> _restartPicked({
+    required bool fullRestart,
+    Map<String, int>? position,
+  }) async {
     final reloadable = [
       for (final run in _runs.values)
         if (run.canReload) run,
@@ -535,6 +542,7 @@ class RunService {
             false => 'Hot reload which app?',
           },
           among: reloadable,
+          position: position,
         ),
     };
     if (run == null) {
@@ -591,7 +599,11 @@ class RunService {
     );
   }
 
-  Future<_Run?> _pickRun(String placeholder, {List<_Run>? among}) async {
+  Future<_Run?> _pickRun(
+    String placeholder, {
+    List<_Run>? among,
+    Map<String, int>? position,
+  }) async {
     final candidates = among ?? _runs.values.toList();
     if (candidates.isEmpty) {
       return null;
@@ -611,6 +623,7 @@ class RunService {
           ),
       ],
       placeholder: placeholder,
+      position: position,
     );
     return _runs[selected?.payload];
   }

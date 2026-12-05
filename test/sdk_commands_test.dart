@@ -121,6 +121,64 @@ void main() {
     expect(SdkCommands.licenseKeyIsSet('not json'), isFalse);
   });
 
+  group('pickers', () {
+    const releases = ProcessResult(
+      exitCode: 0,
+      stdout: '1.10.1   2026-12-01  available  ← in use\n'
+          '1.10.0   2026-11-22  available\n',
+      stderr: '',
+    );
+
+    test('Switch Release opens at the given position', () async {
+      host.shell.answers['releases'] = releases;
+
+      await commands.switchRelease({
+        'position': {'x': 5, 'y': 6},
+      });
+      await commands.switchRelease();
+
+      expect(host.window.pickedAt, [
+        {'x': 5, 'y': 6},
+        null,
+      ]);
+    });
+
+    test('the package picker opens at the given position', () async {
+      final host = FakeHost(
+        files: {
+          '/work/a/pubspec.yaml': appPubspec,
+          '/work/b/pubspec.yaml': appPubspec,
+        },
+      );
+      final logService = LogService((_) {});
+      final sdkService = SdkService(
+        host,
+        logService,
+        fileExists: (path) => path == dn,
+      );
+      final projectService = ProjectService(host);
+      await projectService.refresh();
+      final onPackages = SdkCommands(
+        host,
+        sdkService,
+        DnRunner(host, sdkService, processHub, logService),
+        projectService,
+        logService,
+        fileExists: (path) => path == dn,
+      );
+
+      await onPackages.pubOutdated({
+        'position': {'x': 7, 'y': 8},
+      });
+      await onPackages.pubOutdated();
+
+      expect(host.window.pickedAt, [
+        {'x': 7, 'y': 8},
+        null,
+      ]);
+    });
+  });
+
   test('switches to the picked release with dn use', () async {
     host.shell.answers['releases'] = const ProcessResult(
       exitCode: 0,
