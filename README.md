@@ -81,6 +81,10 @@ One app is debugged at a time.
 
 Run **DartNative: Set License Key** and paste your key. The plugin stores it with `dn config --license-key`, in DartNative's own settings. It is never written to Lumide's settings, its output, or its logs.
 
+`dn` only takes the key on its command line, so it is briefly visible in the process list while it's stored.
+
+Set License Key needs `dn` at a known path: the default `~/zero` install, or the SDK set in `dartnative.sdkPath`. A `dn` found only on your `PATH` is not enough.
+
 ## Settings
 
 | Setting | Default | Purpose |
