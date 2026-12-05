@@ -5,16 +5,35 @@ import 'package:test/test.dart';
 void main() {
   late List<(List<String>, String?)> ran;
   late ProcessResult result;
+  late DnVersion? version;
+  late Object? startError;
   late ProjectCreator creator;
 
   setUp(() {
     ran = [];
     result = const ProcessResult(exitCode: 0, stdout: 'All done!', stderr: '');
-    creator = ProjectCreator((arguments, {workingDirectory}) async {
-      ran.add((arguments, workingDirectory));
-      return result;
-    });
+    version = DnVersion.parse('DartNative 1.10.1 • channel stable');
+    startError = null;
+    creator = ProjectCreator(
+      (arguments, {workingDirectory}) async {
+        if (startError case final error?) {
+          throw error;
+        }
+
+        ran.add((arguments, workingDirectory));
+        return result;
+      },
+      sdkVersion: () async => version,
+    );
   });
+
+  Matcher throwsMissingSdk() => throwsA(
+        isA<Exception>().having(
+          (error) => '$error',
+          'message',
+          'Exception: ${SdkService.missingMessage}',
+        ),
+      );
 
   LumideProjectCreateRequest request(String templateId) =>
       LumideProjectCreateRequest(
@@ -51,6 +70,25 @@ void main() {
           allOf(contains('two\nthree\nfour\nfive'), isNot(contains('one'))),
         ),
       ),
+    );
+  });
+
+  test('without the SDK, says how to install it and never runs dn', () async {
+    version = null;
+
+    await expectLater(
+      creator.create(request('dartnative.app')),
+      throwsMissingSdk(),
+    );
+    expect(ran, isEmpty);
+  });
+
+  test('a dn that cannot start is reported as a missing SDK', () async {
+    startError = Exception('No such file or directory');
+
+    await expectLater(
+      creator.create(request('dartnative.app')),
+      throwsMissingSdk(),
     );
   });
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:lumide_api/lumide_api.dart';
 import 'package:lumide_dartnative/src/models/models.dart';
+import 'package:lumide_dartnative/src/services/sdk_service.dart';
 
 /// Runs `dn` with the arguments, in a folder, and returns its result.
 typedef DnCommand = Future<ProcessResult> Function(
@@ -13,9 +14,12 @@ typedef DnCommand = Future<ProcessResult> Function(
 /// declares, as Lumide's New Project dialog asks. Works without a
 /// workspace, as from the Welcome screen.
 class ProjectCreator {
-  const ProjectCreator(this._runDn);
+  const ProjectCreator(this._runDn, {required this.sdkVersion});
 
   final DnCommand _runDn;
+
+  /// The installed SDK's version, or null when there is none.
+  final Future<DnVersion?> Function() sdkVersion;
 
   /// How many of the tool's last lines a failure shows.
   static const _failureLines = 4;
@@ -34,11 +38,19 @@ class ProjectCreator {
     if (template == null) {
       throw Exception('Unknown DartNative template ${request.templateId}.');
     }
+    if (await sdkVersion() == null) {
+      throw Exception(SdkService.missingMessage);
+    }
 
-    final result = await _runDn(
-      template.createArgs(request),
-      workingDirectory: request.parent,
-    );
+    final ProcessResult result;
+    try {
+      result = await _runDn(
+        template.createArgs(request),
+        workingDirectory: request.parent,
+      );
+    } catch (_) {
+      throw Exception(SdkService.missingMessage);
+    }
     if (result.exitCode != 0) {
       throw Exception(failureOf(result));
     }

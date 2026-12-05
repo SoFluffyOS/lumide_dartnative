@@ -80,6 +80,7 @@ class DartNativePlugin extends LumidePlugin {
     ProjectCreator(
       (arguments, {workingDirectory}) =>
           sdkService.run(arguments, workingDirectory: workingDirectory),
+      sdkVersion: sdkService.version,
     ).register(context.projects);
     await _registerCommands(context);
     context.toolbar.onTap(_onToolbarTap);
