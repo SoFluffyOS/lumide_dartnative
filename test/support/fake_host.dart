@@ -57,6 +57,8 @@ class FakeHost implements LumideContext {
   late final FakeToolbar toolbar = FakeToolbar();
   @override
   late final FakeTests tests = FakeTests();
+  @override
+  late final FakeProjects projects = FakeProjects();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -71,6 +73,9 @@ class FakeShell implements LumideShell {
 
   /// When set, spawns wait for it.
   Completer<void>? spawnGate;
+
+  /// Runs with these arguments, joined by spaces, never finish.
+  final hanging = <String>{};
 
   /// Answers to [run] by the arguments after the executable, joined by
   /// spaces, such as `devices --machine`.
@@ -112,6 +117,10 @@ class FakeShell implements LumideShell {
     String? stdin,
   }) async {
     ran.add([command, ...arguments]);
+    if (hanging.contains(arguments.join(' '))) {
+      return Completer<ProcessResult>().future;
+    }
+
     return answers[arguments.join(' ')] ??
         const ProcessResult(exitCode: 0, stdout: '', stderr: '');
   }
@@ -363,6 +372,28 @@ class FakeWorkspace implements LumideWorkspace {
   Future<String?> getRootUri() async => '/work';
 
   @override
+  LumideDisposable onDidSaveTextDocument(void Function(String uri) callback) =>
+      LumideDisposable(() {});
+
+  @override
+  LumideDisposable onDidChangeConfiguration(
+    void Function(Map<String, Object?> settings) callback,
+  ) =>
+      LumideDisposable(() {});
+
+  @override
+  LumideDisposable onDidChangeWorkspaceFolders(
+    void Function(LumideWorkspaceFoldersChangeEvent event) callback,
+  ) =>
+      LumideDisposable(() {});
+
+  @override
+  LumideDisposable onDidChangeFiles(
+    void Function(LumideFileChangeEvent event) callback,
+  ) =>
+      LumideDisposable(() {});
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -404,6 +435,17 @@ class FakeCommands implements LumideCommands {
     executedArgs.add(args);
     return true;
   }
+
+  final registered = <String>[];
+
+  @override
+  Future<void> registerCommand({
+    required String id,
+    required String title,
+    String? category,
+    required Future<void> Function([Map<String, dynamic>? args]) callback,
+  }) async =>
+      registered.add(id);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -452,6 +494,12 @@ class FakeToolbar implements LumideToolbar {
   Future<void> unregisterItem(String id) async => items.remove(id);
 
   @override
+  LumideDisposable onTap(
+    void Function(String id, Map<String, int> position) callback,
+  ) =>
+      LumideDisposable(() {});
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
@@ -498,4 +546,9 @@ class FakeTestRun implements LumideTestRun {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeProjects implements LumideProjects {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
