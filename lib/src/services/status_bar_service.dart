@@ -14,8 +14,17 @@ class StatusBarService {
 
   bool _created = false;
   bool _disposed = false;
+  Future<void> _updates = Future.value();
 
-  Future<void> update(DnVersion? version) async {
+  /// Shows [version] in the item's tooltip, after the updates before it.
+  /// When creating the item fails, the next update tries again.
+  Future<void> update(DnVersion? version) {
+    final next = _updates.then((_) => _update(version));
+    _updates = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _update(DnVersion? version) async {
     if (_disposed) {
       return;
     }
@@ -33,7 +42,6 @@ class StatusBarService {
       return;
     }
 
-    _created = true;
     await context.statusBar.createItem(
       id: _itemId,
       text: '',
@@ -44,10 +52,12 @@ class StatusBarService {
       alignment: 'right',
       priority: 96,
     );
+    _created = true;
   }
 
   Future<void> dispose() async {
     _disposed = true;
+    await _updates;
     if (!_created) {
       return;
     }

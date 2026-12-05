@@ -484,6 +484,12 @@ class FakeCommands implements LumideCommands {
 class FakeStatusBar implements LumideStatusBar {
   final items = <String, String?>{};
 
+  /// The calls made, in order, such as `create dartnative.status`.
+  final calls = <String>[];
+
+  /// Item creations to fail before creating them again.
+  int failCreates = 0;
+
   @override
   Future<void> createItem({
     required String id,
@@ -495,8 +501,29 @@ class FakeStatusBar implements LumideStatusBar {
     String? iconPath,
     String alignment = 'right',
     int priority = 0,
-  }) async =>
-      items[id] = tooltip;
+  }) async {
+    calls.add('create $id');
+    if (failCreates > 0) {
+      failCreates--;
+      throw StateError('No status bar');
+    }
+
+    items[id] = tooltip;
+  }
+
+  @override
+  Future<void> updateItem(
+    String id, {
+    String? text,
+    String? tooltip,
+    String? command,
+    String? color,
+    String? iconName,
+    String? iconPath,
+  }) async {
+    calls.add('update $id');
+    items[id] = tooltip;
+  }
 
   @override
   Future<void> disposeItem(String id) async => items.remove(id);
