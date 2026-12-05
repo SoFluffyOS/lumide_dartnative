@@ -102,6 +102,12 @@ class FakeShell implements LumideShell {
     }
   }
 
+  void emitStderr(int pid, String data) {
+    for (final listener in List.of(_stderr)) {
+      listener(pid, data);
+    }
+  }
+
   void emitExit(int pid, int code) {
     for (final listener in List.of(_exit)) {
       listener(pid, code);
@@ -177,6 +183,9 @@ class FakeWindow implements LumideWindow {
   final channels = <FakeOutput>[];
   bool confirm = true;
 
+  /// How long each write to an output channel takes, as for a busy host.
+  Duration appendDelay = Duration.zero;
+
   /// The answer to the next input box.
   String? input;
 
@@ -229,7 +238,7 @@ class FakeWindow implements LumideWindow {
     String name, {
     int? maxEntries,
   }) async {
-    final channel = FakeOutput(name);
+    final channel = FakeOutput(name, appendDelay: appendDelay);
     channels.add(channel);
     return channel;
   }
@@ -261,16 +270,29 @@ class FakeProgress implements LumideProgress {
 }
 
 class FakeOutput implements LumideOutputChannel {
-  FakeOutput(this.name);
+  FakeOutput(this.name, {this.appendDelay = Duration.zero});
 
   final String name;
+  final Duration appendDelay;
   final text = StringBuffer();
+
+  /// Writes that started and have not finished yet.
+  int writing = 0;
+  int mostWritingAtOnce = 0;
 
   @override
   String get id => name;
 
   @override
-  Future<void> append(String value) async => text.write(value);
+  Future<void> append(String value) async {
+    writing++;
+    if (writing > mostWritingAtOnce) {
+      mostWritingAtOnce = writing;
+    }
+    await Future<void>.delayed(appendDelay);
+    text.write(value);
+    writing--;
+  }
 
   @override
   Future<void> appendLine(String value) => append('$value\n');

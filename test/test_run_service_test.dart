@@ -97,6 +97,25 @@ void main() {
     expect(host.tests.runs.single.summary, 'Stopped.');
   });
 
+  test('keeps the output in order when Lumide is slow', () async {
+    host.window.appendDelay = const Duration(milliseconds: 15);
+    await tests.runAll();
+
+    for (var line = 1; line <= 20; line++) {
+      host.shell.emitStderr(100, 'line $line\n');
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    await finishRun(100);
+
+    final output = host.window.channels.single;
+    final lines = [
+      for (final line in output.text.toString().split('\n'))
+        if (line.startsWith('line ')) line,
+    ];
+    expect(lines, [for (var line = 1; line <= 20; line++) 'line $line']);
+    expect(output.mostWritingAtOnce, 1);
+  });
+
   test('needs the SDK', () async {
     host.shell.answers.remove('--version');
 

@@ -4,6 +4,7 @@ import 'package:lumide_api/lumide_api.dart';
 import 'package:lumide_dartnative/src/constants.dart';
 import 'package:lumide_dartnative/src/models/models.dart';
 import 'package:lumide_dartnative/src/services/log_service.dart';
+import 'package:lumide_dartnative/src/services/output_writer.dart';
 import 'package:lumide_dartnative/src/services/process_hub.dart';
 import 'package:lumide_dartnative/src/services/project_service.dart';
 import 'package:lumide_dartnative/src/services/sdk_service.dart';
@@ -190,10 +191,11 @@ class TestRunService {
       return;
     }
 
-    final buffer = <String>['', '> dn ${arguments.join(' ')}'];
+    final writer = OutputWriter(output, interval: flushInterval)
+      ..add('\n> dn ${arguments.join(' ')}\n');
     final reporter = TestMachineReporter(
       projectRoot: root,
-      onOutput: buffer.add,
+      onOutput: (line) => writer.add('$line\n'),
     );
     _remember(
       testRun.id,
@@ -214,6 +216,7 @@ class TestRunService {
       );
     } catch (error) {
       logService.error('Could not start dn test', error);
+      await writer.close();
       await testRun.end(summary: 'Could not start dn test.');
       return;
     }
@@ -222,17 +225,17 @@ class TestRunService {
       process: process,
       testRun: testRun,
       reporter: reporter,
-      output: output,
-      buffer: buffer,
+      writer: writer,
     );
     _active[testRun.id] = active;
-    active.flushTimer = Timer.periodic(flushInterval, (_) => _flush(active));
+    active.flushTimer =
+        Timer.periodic(flushInterval, (_) => _sendResults(active));
     final lines = LineBuffer();
     final stdout = process.stdout
         .listen((chunk) => lines.add(chunk).forEach(reporter.addLine))
         .asFuture<void>();
     final stderr = process.stderr
-        .listen((text) => buffer.add(text.trimRight()))
+        .listen((text) => writer.add('${text.trimRight()}\n'))
         .asFuture<void>();
     unawaited(() async {
       final exitCode = await process.exitCode;
@@ -251,8 +254,11 @@ class TestRunService {
       (_, '0 passed') when exitCode != 0 => 'dn test exited with $exitCode.',
       (_, final summary) => summary,
     };
-    active.buffer.add(summary);
-    await _flush(active);
+    active.writer.add('$summary\n');
+    await active.resultsInFlight;
+    _sendResults(active);
+    await active.resultsInFlight;
+    await active.writer.close();
     try {
       await active.testRun.end(summary: summary);
     } catch (error) {
@@ -262,20 +268,22 @@ class TestRunService {
     active.done.complete();
   }
 
-  Future<void> _flush(_ActiveRun active) async {
-    final results = active.reporter.takePending();
-    final lines = List.of(active.buffer);
-    active.buffer.clear();
-    try {
-      if (results.isNotEmpty) {
-        await active.testRun.update(results);
-      }
-      for (final line in lines) {
-        await active.output.appendLine(line);
-      }
-    } catch (error) {
-      logService.warn('Could not send test results: $error');
+  /// Sends the results reported since the last call, one request at a
+  /// time: while one is on its way, newer results wait for the next call.
+  void _sendResults(_ActiveRun active) {
+    if (active.resultsInFlight != null) {
+      return;
     }
+
+    final results = active.reporter.takePending();
+    if (results.isEmpty) {
+      return;
+    }
+
+    active.resultsInFlight =
+        active.testRun.update(results).catchError((Object error) {
+      logService.warn('Could not send test results: $error');
+    }).whenComplete(() => active.resultsInFlight = null);
   }
 
   Future<void> _stopRun(_ActiveRun active) async {
@@ -368,16 +376,15 @@ class _ActiveRun {
     required this.process,
     required this.testRun,
     required this.reporter,
-    required this.output,
-    required this.buffer,
+    required this.writer,
   });
 
   final HostProcess process;
   final LumideTestRun testRun;
   final TestMachineReporter reporter;
-  final LumideOutputChannel output;
-  final List<String> buffer;
+  final OutputWriter writer;
   final Completer<void> done = Completer<void>();
   Timer? flushTimer;
+  Future<void>? resultsInFlight;
   bool cancelled = false;
 }
