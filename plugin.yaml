@@ -1,0 +1,191 @@
+id: lumide_dartnative
+name: 'DartNative'
+description: 'DartNative support for Lumide IDE'
+entry_point: 'bin/main.dart'
+
+activation_events:
+  - 'workspaceContains:pubspec.yaml'
+  - 'workspaceContains:dn_plugins.lock'
+  - 'onProjectTemplate:dartnative.app'
+  - 'onProjectTemplate:dartnative.empty'
+  - 'onProjectTemplate:dartnative.package'
+  - 'onProjectTemplate:dartnative.plugin'
+  - 'onCommand:dartnative.doctor'
+  - 'onCommand:dartnative.upgrade'
+  - 'onCommand:dartnative.downgrade'
+  - 'onCommand:dartnative.switchRelease'
+  - 'onCommand:dartnative.setLicenseKey'
+  - 'onCommand:dartnative.clearLicenseKey'
+  - 'onCommand:dartnative.trial'
+  - 'onCommand:dartnative.tools'
+
+permissions:
+  - fileSystem:
+      - '${workspace}/**'
+  - shell:
+      - dn
+      - pkill
+      - pgrep
+      - kill
+      - taskkill
+
+configuration:
+  - key: dartnative.sdkPath
+    type: string
+    default: ''
+    title: 'SDK Path'
+    description: 'The DartNative SDK folder (the one holding bin/dn), or the dn executable. Leave empty to use ~/zero, then dn on your PATH.'
+  - key: dartnative.hotReloadOnSave
+    type: boolean
+    default: true
+    title: 'Hot Reload on Save'
+    description: 'Hot reload the running app when a Dart file of its project is saved.'
+  - key: dartnative.pubGetOnPubspecSave
+    type: boolean
+    default: true
+    title: 'Pub Get on pubspec.yaml Save'
+    description: 'Run dn pub get when the pubspec.yaml of a DartNative project is saved.'
+  - key: dartnative.scanDevicesOnStartup
+    type: boolean
+    default: true
+    title: 'Scan Devices on Startup'
+    description: 'List the connected devices and simulators when a DartNative project opens.'
+contributes:
+  projectTemplates:
+    - id: dartnative.app
+      name: App
+      description: The starter app, with Liquid Glass on iOS and Material 3 on Android
+      group: DartNative
+      nameHint: my_app
+      namePattern: &dartName '^[a-z]([a-z0-9_]*[a-z0-9])?$'
+      nameRule: &dartNameRule Use lowercase letters, digits and underscores, starting with a letter, like my_app.
+      packageName: true
+      fields:
+        - &platforms
+          id: platforms
+          type: multiSelect
+          label: Platforms
+          options:
+            - { value: ios, label: iOS }
+            - { value: android, label: Android }
+          default: [ios, android]
+          required: true
+        - &org
+          id: org
+          type: text
+          label: Organization
+          description: Reverse domain notation, like com.example.
+          default: com.example
+          pattern: '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$'
+          remember: true
+          note: Part of the app's bundle ID and package name, which can't change once it's in a store.
+        - &description
+          id: description
+          type: text
+          label: Description
+          description: For pubspec.yaml.
+          advanced: true
+        - &pub
+          id: pub
+          type: boolean
+          label: Get Packages
+          description: Run dn pub get once the project is created.
+          default: true
+          advanced: true
+    - id: dartnative.empty
+      name: Empty App
+      description: A minimal app, with a bare main.dart
+      group: DartNative
+      nameHint: my_app
+      namePattern: *dartName
+      nameRule: *dartNameRule
+      packageName: true
+      fields: [*platforms, *org, *description, *pub]
+    - id: dartnative.package
+      name: Package
+      description: Dart code to share between DartNative apps
+      group: DartNative
+      nameHint: my_package
+      namePattern: *dartName
+      nameRule: *dartNameRule
+      packageName: true
+      fields: [*description, *pub]
+    - id: dartnative.plugin
+      name: Plugin
+      description: A Dart API over Swift and Kotlin code, with an example app
+      group: DartNative
+      nameHint: my_plugin
+      namePattern: *dartName
+      nameRule: *dartNameRule
+      packageName: true
+      fields: [*platforms, *org, *description, *pub]
+  commands:
+    - id: dartnative.run
+      title: 'DartNative: Run'
+      category: 'DartNative'
+    - id: dartnative.debug
+      title: 'DartNative: Debug'
+      category: 'DartNative'
+    - id: dartnative.stop
+      title: 'DartNative: Stop App'
+      category: 'DartNative'
+    - id: dartnative.hotReload
+      title: 'DartNative: Hot Reload'
+      category: 'DartNative'
+    - id: dartnative.hotRestart
+      title: 'DartNative: Hot Restart'
+      category: 'DartNative'
+    - id: dartnative.selectDevice
+      title: 'DartNative: Select Device'
+      category: 'DartNative'
+    - id: dartnative.openDevTools
+      title: 'DartNative: Open DevTools'
+      category: 'DartNative'
+    - id: dartnative.test
+      title: 'DartNative: Run Tests'
+      category: 'DartNative'
+    - id: dartnative.testFile
+      title: 'DartNative: Run Tests in File'
+      category: 'DartNative'
+    - id: dartnative.rerunTests
+      title: 'DartNative: Rerun Tests'
+      category: 'DartNative'
+    - id: dartnative.stopTests
+      title: 'DartNative: Stop Tests'
+      category: 'DartNative'
+    - id: dartnative.pub.get
+      title: 'DartNative: Pub Get'
+      category: 'DartNative'
+    - id: dartnative.pub.upgrade
+      title: 'DartNative: Pub Upgrade'
+      category: 'DartNative'
+    - id: dartnative.pub.outdated
+      title: 'DartNative: Pub Outdated'
+      category: 'DartNative'
+    - id: dartnative.clean
+      title: 'DartNative: Clean'
+      category: 'DartNative'
+    - id: dartnative.doctor
+      title: 'DartNative: Doctor'
+      category: 'DartNative'
+    - id: dartnative.upgrade
+      title: 'DartNative: Upgrade SDK'
+      category: 'DartNative'
+    - id: dartnative.downgrade
+      title: 'DartNative: Downgrade SDK'
+      category: 'DartNative'
+    - id: dartnative.switchRelease
+      title: 'DartNative: Switch Release'
+      category: 'DartNative'
+    - id: dartnative.setLicenseKey
+      title: 'DartNative: Set License Key'
+      category: 'DartNative'
+    - id: dartnative.clearLicenseKey
+      title: 'DartNative: Clear License Key'
+      category: 'DartNative'
+    - id: dartnative.trial
+      title: 'DartNative: Trial Status'
+      category: 'DartNative'
+    - id: dartnative.tools
+      title: 'DartNative: Tools Menu'
+      category: 'DartNative'

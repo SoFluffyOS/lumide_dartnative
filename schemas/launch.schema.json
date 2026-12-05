@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lumide DartNative Launch Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "app": {
+      "type": "string",
+      "title": "App",
+      "description": "The app folder, relative to the workspace folder or using ${workspaceFolder}. Leave empty to use the folder's only app.",
+      "default": "${workspaceFolder}"
+    },
+    "cwd": {
+      "type": "string",
+      "title": "Working directory",
+      "description": "Same as app, for configurations written that way."
+    },
+    "target": {
+      "type": "string",
+      "title": "Entry point",
+      "description": "The Dart file to run, passed to dn run -t.",
+      "default": "lib/main.dart"
+    },
+    "mode": {
+      "title": "Build mode",
+      "description": "Debug runs with hot reload and the debugger. Debugging always builds in debug mode.",
+      "enum": ["debug", "profile", "release"],
+      "default": "debug"
+    },
+    "flavor": {
+      "type": "string",
+      "title": "Flavor",
+      "description": "The build flavor, passed to dn run --flavor."
+    },
+    "deviceId": {
+      "type": "string",
+      "title": "Device",
+      "description": "The id of the device to run on, as dn devices lists it. Leave empty to use the device picked in the Run controls."
+    },
+    "dartDefines": {
+      "type": "object",
+      "title": "Dart defines",
+      "description": "Values passed to dn run as --dart-define=KEY=VALUE.",
+      "additionalProperties": { "type": "string" }
+    },
+    "args": {
+      "type": "array",
+      "title": "Extra arguments",
+      "description": "More arguments for dn run.",
+      "items": { "type": "string" }
+    }
+  }
+}
