@@ -309,8 +309,14 @@ class TestRunService {
     await active.done.future.timeout(finishTimeout, onTimeout: () {});
   }
 
-  Future<LumideOutputChannel> _channel() =>
-      _output ??= context.window.createOutputChannel(channelTests);
+  Future<LumideOutputChannel> _channel() {
+    return _output ??= context.window
+        .createOutputChannel(channelTests)
+        .catchError((Object error) {
+      _output = null;
+      throw error;
+    });
+  }
 
   Future<DartNativePackage?> _packageFor(String filePath) async {
     if (projectService.packageFor(filePath) case final package?) {

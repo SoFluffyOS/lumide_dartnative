@@ -127,6 +127,16 @@ void main() {
     expect(host.shell.signals.last, (100, LumideProcessSignal.kill));
   });
 
+  test('tries again to create the output after it failed', () async {
+    host.window.failChannels = 1;
+
+    await expectLater(tests.runAll(), throwsStateError);
+    await tests.runAll();
+
+    expect(host.window.channels, hasLength(1));
+    expect(host.shell.spawned, hasLength(1));
+  });
+
   test('needs the SDK', () async {
     host.shell.answers.remove('--version');
 

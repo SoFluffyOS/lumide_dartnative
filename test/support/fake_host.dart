@@ -186,6 +186,9 @@ class FakeWindow implements LumideWindow {
   /// How long each write to an output channel takes, as for a busy host.
   Duration appendDelay = Duration.zero;
 
+  /// Output channels to fail to create before creating them again.
+  int failChannels = 0;
+
   /// The answer to the next input box.
   String? input;
 
@@ -238,6 +241,11 @@ class FakeWindow implements LumideWindow {
     String name, {
     int? maxEntries,
   }) async {
+    if (failChannels > 0) {
+      failChannels--;
+      throw StateError('No output channel');
+    }
+
     final channel = FakeOutput(name, appendDelay: appendDelay);
     channels.add(channel);
     return channel;
