@@ -85,6 +85,9 @@ class SdkService {
     ];
   }
 
+  /// The version found last, without looking again; null when unknown.
+  DnVersion? get lastVersion => _lastVersion;
+
   /// The installed SDK's version, or null when there is none.
   Future<DnVersion?> version({bool refresh = false}) {
     final missingSince = _missingSince;

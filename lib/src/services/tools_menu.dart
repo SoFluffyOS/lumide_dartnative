@@ -4,35 +4,25 @@ import 'package:lumide_dartnative/src/constants.dart';
 
 /// The DartNative tools as one quick pick, opened from the status bar.
 class ToolsMenu {
-  ToolsMenu(this.context, {required this.isRunning});
+  ToolsMenu(
+    this.context, {
+    required this.isRunning,
+    this.selectedDeviceName = _unknown,
+    this.sdkVersion = _unknown,
+  });
 
   final LumideContext context;
   final bool Function() isRunning;
+  final String? Function() selectedDeviceName;
+  final String? Function() sdkVersion;
+
+  static String? _unknown() => null;
+
+  static const _divider = QuickPickItem(label: '', isSeparator: true);
 
   Future<void> show([Map<String, dynamic>? args]) async {
-    final running = isRunning();
     final selected = await context.window.showQuickPick(
-      [
-        _item(cmdRun, iconPlay),
-        _item(cmdDebug, iconBug),
-        if (running) ...[
-          _item(cmdHotReload, iconZap),
-          _item(cmdHotRestart, iconRefreshCw),
-          _item(cmdOpenDevTools, iconGauge),
-          _item(cmdStop, iconStop),
-        ],
-        _item(cmdSelectDevice, iconSmartphone),
-        _item(cmdTest, iconFlask),
-        _item(cmdPubGet, iconPackage),
-        _item(cmdPubUpgrade, iconPackage),
-        _item(cmdClean, iconTrash),
-        _item(cmdDoctor, iconStethoscope),
-        _item(cmdSwitchRelease, iconHistory),
-        _item(cmdUpgrade, iconUpgrade),
-        _item(cmdDowngrade, iconDowngrade),
-        _item(cmdSetLicenseKey, iconKey),
-        _item(cmdTrial, iconClock),
-      ],
+      _items(),
       placeholder: pluginName,
       position: switch (args?['position']) {
         final Map position => position.cast<String, int>(),
@@ -47,9 +37,52 @@ class ToolsMenu {
     await context.commands.executeCommand(command);
   }
 
-  static QuickPickItem _item(String command, String icon) => QuickPickItem(
+  List<QuickPickItem> _items() {
+    final groups = [
+      [
+        _item(cmdRun, iconPlay),
+        _item(cmdDebug, iconBug),
+        _item(cmdSelectDevice, iconSmartphone, detail: selectedDeviceName()),
+      ],
+      if (isRunning())
+        [
+          _item(cmdHotReload, iconZap),
+          _item(cmdHotRestart, iconRefreshCw),
+          _item(cmdOpenDevTools, iconGauge),
+          _item(cmdStop, iconStop),
+        ],
+      [
+        _item(cmdTest, iconFlask),
+        _item(cmdPubGet, iconPackage),
+        _item(cmdPubUpgrade, iconPackage),
+        _item(cmdPubOutdated, iconPackage),
+        _item(cmdClean, iconTrash),
+      ],
+      [
+        _item(cmdDoctor, iconStethoscope),
+        _item(cmdSwitchRelease, iconHistory, detail: sdkVersion()),
+        _item(cmdUpgrade, iconUpgrade),
+        _item(cmdDowngrade, iconDowngrade),
+      ],
+      [
+        _item(cmdSetLicenseKey, iconKey),
+        _item(cmdTrial, iconClock),
+      ],
+    ];
+
+    return [
+      for (final (index, group) in groups.indexed) ...[
+        if (index > 0) _divider,
+        ...group,
+      ],
+    ];
+  }
+
+  static QuickPickItem _item(String command, String icon, {String? detail}) =>
+      QuickPickItem(
         label: shortCommandTitle(command),
         payload: command,
         icon: icon,
+        detail: detail,
       );
 }

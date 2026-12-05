@@ -52,6 +52,8 @@ class FakeHost implements LumideContext {
   @override
   late final FakeStatusBar statusBar = FakeStatusBar();
   @override
+  late final FakeCommands commands = FakeCommands();
+  @override
   late final FakeToolbar toolbar = FakeToolbar();
   @override
   late final FakeTests tests = FakeTests();
@@ -385,6 +387,19 @@ class FakeEditor implements LumideEditor {
 
   @override
   Future<String?> getActiveDocumentUri() async => activeDocumentUri;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeCommands implements LumideCommands {
+  final executed = <String>[];
+
+  @override
+  Future<bool> executeCommand(String id, [Map<String, dynamic>? args]) async {
+    executed.add(id);
+    return true;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

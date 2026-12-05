@@ -65,7 +65,12 @@ class DartNativePlugin extends LumidePlugin {
       logService,
     );
     statusBarService = StatusBarService(context);
-    toolsMenu = ToolsMenu(context, isRunning: () => runService.runs.isNotEmpty);
+    toolsMenu = ToolsMenu(
+      context,
+      isRunning: () => runService.runs.isNotEmpty,
+      selectedDeviceName: () => deviceService.selected?.name,
+      sdkVersion: () => sdkService.lastVersion?.release,
+    );
     pubGetOnSave = PubGetOnSave(
       shouldRun: _shouldPubGetOnSave,
       pubGet: sdkCommands.pubGetQuietly,
