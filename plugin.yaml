@@ -6,6 +6,7 @@ entry_point: 'bin/main.dart'
 activation_events:
   - 'workspaceContains:pubspec.yaml'
   - 'workspaceContains:dn_plugins.lock'
+  - 'workspaceContains:**/dn_plugins.lock'
   - 'onProjectTemplate:dartnative.app'
   - 'onProjectTemplate:dartnative.empty'
   - 'onProjectTemplate:dartnative.package'
