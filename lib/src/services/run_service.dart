@@ -40,8 +40,9 @@ class RunService {
 
   final Map<String, _Run> _runs = {};
 
-  /// Apps between the launch request and their process starting.
-  final Set<String> _launching = {};
+  /// Apps between the launch request and their process starting, with the
+  /// launch that starts them.
+  final Map<String, LumideLaunchEvent> _launching = {};
 
   /// Apps asked to stop while they were still starting.
   final Set<String> _stopRequested = {};
@@ -114,7 +115,7 @@ class RunService {
       _start(LumideLaunchKind.debug, args);
 
   Future<void> stop([Map<String, dynamic>? args]) async {
-    _stopRequested.addAll(_launching);
+    _stopRequested.addAll(_launching.keys);
     if (_runs.isEmpty) {
       if (_launching.isEmpty) {
         await _say('No DartNative app is running.');
@@ -186,7 +187,7 @@ class RunService {
 
   Future<void> dispose() async {
     _disposed = true;
-    _stopRequested.addAll(_launching);
+    _stopRequested.addAll(_launching.keys);
     await Future.wait([for (final run in _runs.values.toList()) _stop(run)]);
     await _syncReloadControls();
     try {
@@ -266,17 +267,25 @@ class RunService {
       return;
     }
 
-    final root = await _appRootFor(configuration);
-    final key = _keyOf(root);
-    if (key == null) {
-      return;
-    }
-    if (_launching.contains(key)) {
-      _stopRequested.add(key);
-    }
-    if (_runs[key] case final run?) {
-      await _stop(run);
-    }
+    // A configuration without an app is found by the launch it started.
+    final key = _keyOf(await _appRootFor(configuration));
+    bool startedBy(String appKey, LumideLaunchEvent event) =>
+        appKey == key ||
+        _isLaunchOf(
+          event,
+          configurationId: configuration.id,
+          folder: configuration.workspaceFolder,
+        );
+
+    _stopRequested.addAll([
+      for (final MapEntry(key: appKey, value: event) in _launching.entries)
+        if (startedBy(appKey, event)) appKey,
+    ]);
+    final runs = [
+      for (final MapEntry(key: appKey, value: run) in _runs.entries)
+        if (startedBy(appKey, run.app.event)) run,
+    ];
+    await Future.wait(runs.map(_stop));
   }
 
   Future<void> _launch(LumideLaunchRequest request) async {
@@ -312,7 +321,7 @@ class RunService {
     }
 
     final key = path.normalize(app.root);
-    if (_runs.containsKey(key) || _launching.contains(key)) {
+    if (_runs.containsKey(key) || _launching.containsKey(key)) {
       final message = '${app.name} is already running.';
       await _say(message);
       await _endLaunch(event, message: message);
@@ -330,7 +339,7 @@ class RunService {
 
     // Held from here, before any await, so a second launch of the same app
     // is turned away instead of starting another process.
-    _launching.add(key);
+    _launching[key] = event;
     _stopRequested.remove(key);
     try {
       await _startApp(
@@ -515,8 +524,12 @@ class RunService {
   ) async {
     final run = _runs.values
         .where(
-            (run) => run.app.event.configurationId == request.configurationId)
-        .where((run) => _sameFolder(run, request.workspaceFolder))
+          (run) => _isLaunchOf(
+            run.app.event,
+            configurationId: request.configurationId,
+            folder: request.workspaceFolder,
+          ),
+        )
         .firstOrNull;
     if (run == null) {
       return const LumideLaunchReloadResult(
@@ -811,13 +824,23 @@ class RunService {
         null => null,
       };
 
-  static bool _sameFolder(_Run run, String? folder) {
-    final runFolder = run.app.event.workspaceFolder;
-    if (folder == null || runFolder == null) {
+  /// Whether [event] launched the configuration [configurationId] of
+  /// [folder].
+  static bool _isLaunchOf(
+    LumideLaunchEvent event, {
+    required String configurationId,
+    required String? folder,
+  }) {
+    if (event.configurationId != configurationId) {
+      return false;
+    }
+
+    final launchFolder = event.workspaceFolder;
+    if (folder == null || launchFolder == null) {
       return true;
     }
 
-    return path.equals(folder, runFolder);
+    return path.equals(folder, launchFolder);
   }
 
   /// Whether [app] is in [folder], or [folder] is inside [app].

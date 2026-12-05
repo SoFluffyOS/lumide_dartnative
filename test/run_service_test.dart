@@ -312,6 +312,41 @@ void main() {
     expect(host.toolbar.items, isEmpty);
   });
 
+  test('stops a launch.json configuration without an app', () async {
+    await runService.init();
+    const configuration = LumideLaunchConfiguration(
+      id: 'DartNative App',
+      label: 'DartNative App',
+      workspaceFolder: '/work',
+      arguments: {'target': 'lib/main.dart', 'mode': 'debug'},
+    );
+    await host.launch.launchHandler?.call(
+      const LumideLaunchRequest(
+        providerId: launchProviderDartNative,
+        kind: LumideLaunchKind.run,
+        configuration: configuration,
+      ),
+    );
+    emit(100, 'app.start', {'appId': 'a1', 'deviceId': 'PHONE-1'});
+    await settle();
+
+    final stop = host.launch.configureHandler?.call(
+      const LumideLaunchConfigureRequest(
+        providerId: launchProviderDartNative,
+        actionId: 'stop',
+        configuration: configuration,
+      ),
+    );
+    await settle();
+    expect(lastRequest()['method'], 'app.stop');
+    host.shell.emitExit(100, 0);
+    await stop;
+    await settle();
+
+    expect(runService.runs, isEmpty);
+    expect(host.launch.ended.single.configurationId, 'DartNative App');
+  });
+
   test('tells Lumide where the VM service is', () async {
     await runService.run();
     emit(100, 'app.debugPort', {
